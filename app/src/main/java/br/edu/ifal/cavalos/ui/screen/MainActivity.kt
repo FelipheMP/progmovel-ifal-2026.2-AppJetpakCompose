@@ -18,6 +18,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NavGraph.Companion.findStartDestination
@@ -25,6 +27,10 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import br.edu.ifal.cavalos.data.local.TreinoLocalDataSource
+import br.edu.ifal.cavalos.data.remote.TreinoApiHelper
+import br.edu.ifal.cavalos.data.repository.TreinoRepository
+import br.edu.ifal.cavalos.db.DatabaseHelper
 import br.edu.ifal.cavalos.ui.screen.RacasScreen
 import br.edu.ifal.cavalos.ui.screen.TreinosScreen
 import br.edu.ifal.cavalos.ui.theme.CavalosTheme
@@ -55,6 +61,14 @@ private enum class Destino(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CavalosApp() {
+    // Aqui, no ponto de entrada, montamos as dependências do repositório uma vez.
+    val contexto = LocalContext.current.applicationContext
+    val repositorioTreinos = remember(contexto) {
+        TreinoRepository(
+            local = TreinoLocalDataSource(DatabaseHelper.getInstance(contexto).treinoDao()),
+            remoto = TreinoApiHelper.dataSource
+        )
+    }
     // remember mantém o controlador entre recomposições (novas execuções da interface).
     val navController = rememberNavController()
     val entrada by navController.currentBackStackEntryAsState()
@@ -96,7 +110,9 @@ private fun CavalosApp() {
             modifier = Modifier.padding(padding)
         ) {
             composable(Destino.Racas.rota) { RacasScreen() }
-            composable(Destino.Treinos.rota) { TreinosScreen() }
+            composable(Destino.Treinos.rota) {
+                TreinosScreen(repositorio = repositorioTreinos)
+            }
         }
     }
 }
