@@ -2,10 +2,9 @@ package br.edu.ifal.cavalos.ui.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import br.edu.ifal.cavalos.api.RetrofitHelper
+import br.edu.ifal.cavalos.data.repository.RacaRepository
 import br.edu.ifal.cavalos.domain.Raca
 import br.edu.ifal.cavalos.domain.SecaoArtigo
-import br.edu.ifal.cavalos.domain.selecionarSecoes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,7 +23,7 @@ sealed interface EstadoDetalhes {
     data object Erro : EstadoDetalhes
 }
 
-class RacasViewModel : ViewModel() {
+class RacasViewModel(private val repositorio: RacaRepository) : ViewModel() {
     // Só o ViewModel altera o fluxo; a tela recebe uma versão somente para leitura.
     private val _estado = MutableStateFlow<EstadoRaca>(EstadoRaca.Carregando)
     val estado = _estado.asStateFlow()
@@ -51,7 +50,7 @@ class RacasViewModel : ViewModel() {
         viewModelScope.launch {
             _estado.value = EstadoRaca.Carregando
             try {
-                val raca = RetrofitHelper.wikipediaApi.consultarRaca()
+                val raca = repositorio.consultarRaca()
                 carregarDetalhes(raca)
             } catch (erro: CancellationException) {
             // Cancelamento é parte do ciclo de vida, não uma falha de conexão.
@@ -66,9 +65,7 @@ class RacasViewModel : ViewModel() {
     private suspend fun carregarDetalhes(raca: Raca) {
         _estado.value = EstadoRaca.Sucesso(raca, EstadoDetalhes.Carregando)
         val detalhes = try {
-            val resposta = RetrofitHelper.wikipediaApi.consultarArtigo()
-            val texto = resposta.query.pages.firstOrNull()?.extract.orEmpty()
-            EstadoDetalhes.Sucesso(selecionarSecoes(texto))
+            EstadoDetalhes.Sucesso(repositorio.consultarDetalhes())
         } catch (erro: CancellationException) {
             // Cancelamento é parte do ciclo de vida, não uma falha de conexão.
             throw erro

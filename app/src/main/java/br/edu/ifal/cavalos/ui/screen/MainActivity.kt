@@ -29,7 +29,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import br.edu.ifal.cavalos.data.local.TreinoLocalDataSource
 import br.edu.ifal.cavalos.data.remote.TreinoApiHelper
+import br.edu.ifal.cavalos.api.RetrofitHelper
 import br.edu.ifal.cavalos.data.repository.TreinoRepository
+import br.edu.ifal.cavalos.data.repository.RacaRepository
 import br.edu.ifal.cavalos.db.DatabaseHelper
 import br.edu.ifal.cavalos.ui.screen.RacasScreen
 import br.edu.ifal.cavalos.ui.screen.TreinosScreen
@@ -68,6 +70,10 @@ private fun CavalosApp() {
             local = TreinoLocalDataSource(DatabaseHelper.getInstance(contexto).treinoDao()),
             remoto = TreinoApiHelper.dataSource
         )
+    }
+    // A Wikipédia é uma fonte remota; seu Repository prepara os dados para o ViewModel.
+    val repositorioRacas = remember {
+        RacaRepository(remoto = RetrofitHelper.wikipediaApi)
     }
     // remember mantém o controlador entre recomposições (novas execuções da interface).
     val navController = rememberNavController()
@@ -109,7 +115,7 @@ private fun CavalosApp() {
             startDestination = Destino.Racas.rota,
             modifier = Modifier.padding(padding)
         ) {
-            composable(Destino.Racas.rota) { RacasScreen() }
+            composable(Destino.Racas.rota) { RacasScreen(repositorio = repositorioRacas) }
             composable(Destino.Treinos.rota) {
                 TreinosScreen(repositorio = repositorioTreinos)
             }

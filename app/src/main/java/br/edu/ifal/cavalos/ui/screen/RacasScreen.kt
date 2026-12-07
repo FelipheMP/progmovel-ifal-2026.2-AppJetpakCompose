@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.edu.ifal.cavalos.api.IDENTIFICACAO_APP
+import br.edu.ifal.cavalos.data.repository.RacaRepository
 import br.edu.ifal.cavalos.domain.Raca
 import br.edu.ifal.cavalos.ui.theme.CavalosTheme
 import br.edu.ifal.cavalos.ui.viewmodel.EstadoDetalhes
@@ -40,7 +41,11 @@ import coil.compose.SubcomposeAsyncImage
 import coil.request.ImageRequest
 
 @Composable
-fun RacasScreen(modelo: RacasViewModel = viewModel()) {
+fun RacasScreen(repositorio: RacaRepository) {
+    // O inicializador permite construir o ViewModel com sua dependência.
+    val modelo: RacasViewModel = viewModel(
+        initializer = { RacasViewModel(repositorio) }
+    )
     // Observa o ViewModel enquanto a tela está ativa. Mudanças redesenham a interface.
     val estado by modelo.estado.collectAsStateWithLifecycle()
     when (val atual = estado) {
